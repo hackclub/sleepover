@@ -6,31 +6,14 @@ import PortalSidebar from "../../components/PortalSidebar";
 import BunnyTile from "../../components/BunnyTile";
 import FeatherBalance from "../../components/FeatherBalance";
 import ShopItem, { ShopItemData } from "../../components/ShopItem";
-import ShopOnboardingNovel from "../../components/ShopOnboardingNovel";
-
-const SHOP_ONBOARDING_KEY = "shopOnboardingComplete";
 
 export default function ShopPage() {
   const [userBalance, setUserBalance] = useState(0);
   const [shopItems, setShopItems] = useState<ShopItemData[]>([]);
-  const [purchasedItemIds, setPurchasedItemIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [colCount, setColCount] = useState(2);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-
-  useEffect(() => {
-    const hasSeenOnboarding = localStorage.getItem(SHOP_ONBOARDING_KEY);
-    if (!hasSeenOnboarding) {
-      setShowOnboarding(true);
-    }
-  }, []);
-
-  const handleOnboardingComplete = () => {
-    localStorage.setItem(SHOP_ONBOARDING_KEY, "true");
-    setShowOnboarding(false);
-  };
 
   useEffect(() => {
     // Check if there's a cached balance in sessionStorage for instant display
@@ -53,18 +36,6 @@ export default function ShopPage() {
       .then((data) => {
         setShopItems(data.items);
         setLoading(false);
-      })
-      .catch(console.error);
-
-    // Fetch user orders to track purchased items
-    fetch("/api/shop/orders")
-      .then((res) => res.json())
-      .then((data) => {
-        const orders = data.orders || [];
-        const productIds = new Set<string>(
-          orders.map((order: any) => order.productId).filter((id: string) => id),
-        );
-        setPurchasedItemIds(productIds);
       })
       .catch(console.error);
   }, []);
@@ -94,7 +65,6 @@ export default function ShopPage() {
 
   return (
     <div className="font-sans min-h-screen relative" style={{ backgroundColor: "#C0DEFE" }}>
-      {showOnboarding && <ShopOnboardingNovel onComplete={handleOnboardingComplete} />}
       <BunnyTile />
       <PortalSidebar onStateChange={setSidebarOpen} />
 
@@ -167,7 +137,7 @@ export default function ShopPage() {
             className="text-[#6c6ea0] text-base md:text-xl lg:text-2xl font-bold text-center mb-4 md:mb-8 drop-shadow-[0px_4px_4px_rgba(0,0,0,0.25)]"
             style={{ fontFamily: "'MADE Tommy Soft', sans-serif" }}
           >
-            redeem your feathers for prizes here!
+            the shop is closed, but you can still see your orders!
           </p>
 
           <div
@@ -195,16 +165,7 @@ export default function ShopPage() {
                 const row = Math.floor(index / colCount);
                 const col = index % colCount;
                 const variant = (row + col) % 2 === 0 ? "pink" : "purple";
-                const alreadyPurchased = purchasedItemIds.has(item.id);
-                return (
-                  <ShopItem
-                    key={item.id}
-                    item={item}
-                    canBuy={userBalance >= item.price}
-                    variant={variant}
-                    alreadyPurchased={alreadyPurchased}
-                  />
-                );
+                return <ShopItem key={item.id} item={item} variant={variant} />;
               })
             )}
           </div>

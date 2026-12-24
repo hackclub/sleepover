@@ -78,25 +78,6 @@ export async function getUserInfo(accessToken: string) {
   return response.json();
 }
 
-export async function getUserAddresses(accessToken: string) {
-  const response = await fetch(HACKCLUB_AUTH_CONFIG.userInfoUrl, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!response.ok) {
-    console.error("Failed to fetch user info for addresses:", response.status);
-    return [];
-  }
-
-  const data = await response.json();
-  const identity = data.identity || data;
-
-  // Addresses are returned in the identity object when address scope is granted
-  return identity.addresses || [];
-}
-
 export async function getPrimaryAddress(accessToken: string) {
   const response = await fetch(HACKCLUB_AUTH_CONFIG.userInfoUrl, {
     headers: {

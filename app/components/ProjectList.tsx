@@ -203,7 +203,7 @@ export default function ProjectList({ projects: initialProjects }: { projects: a
             color: "#7472A0",
           }}
         >
-          No projects yet. Create your first one!
+          No projects.
         </p>
       )}
 

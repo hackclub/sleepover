@@ -87,6 +87,12 @@ const nextConfig: NextConfig = {
     ],
   },
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: "/signup", destination: "/", permanent: false },
+      { source: "/portal/forms/order/:path*", destination: "/portal/shop", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

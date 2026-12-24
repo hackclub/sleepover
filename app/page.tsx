@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useEffect, Suspense } from "react";
+import { useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import AutoplayCarousel from "./components/Carousel";
 import GradientText from "./components/GradientText";
@@ -10,8 +10,8 @@ import { slides } from "@/app/data/slides";
 import ReferralCapture from "./components/ReferralCapture";
 
 function HomeContent() {
-  const [email, setEmail] = useState("");
   const searchParams = useSearchParams();
+  const error = searchParams.get("error");
 
   useEffect(() => {
     const utmSource = searchParams.get("utm_source");
@@ -20,13 +20,6 @@ function HomeContent() {
     }
   }, [searchParams]);
 
-  const handleEmailSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email) {
-      localStorage.setItem("signup_email", email);
-      window.location.href = `/api/auth/login?email=${encodeURIComponent(email)}`;
-    }
-  };
   return (
     <main className="relative z-10 min-h-screen overflow-hidden pb-40">
       <ReferralCapture />
@@ -138,59 +131,15 @@ function HomeContent() {
         </div>
       </div>
 
-      <form
-        className="w-full mt-8 flex items-center justify-center gap-4"
-        onSubmit={handleEmailSubmit}
-      >
-        <input
-          type="email"
-          placeholder="enter your email..."
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-[280px] sm:w-[350px] md:w-[499px] h-[50px] md:h-[65px] rounded-[20px] px-6 text-[18px] md:text-[24px] font-bold text-center outline-none"
-          style={{
-            fontFamily: "'MADE Tommy Soft', sans-serif",
-            background: "#FFFCF6",
-            border: "3px solid #FFFFFF",
-            boxShadow:
-              "0px 6px 4px rgba(0, 0, 0, 0.25), inset 0px 6px 10px 2px rgba(0, 0, 0, 0.25)",
-            color: "#BBC8ED",
-          }}
-        />
-
-        <button
-          type="submit"
-          className="relative w-[80px] h-[60px] md:w-[103px] md:h-[76px] rounded-[20px] cursor-pointer active:scale-95 transition-transform"
-          style={{
-            background: "#FFFFFF",
-            boxShadow: "0px 4px 8px rgba(0, 0, 0, 0.25)",
-          }}
+      {error === "signups_closed" && (
+        <p
+          role="alert"
+          className="mt-8 px-4 text-center font-bold text-[18px] md:text-[24px]"
+          style={{ fontFamily: "'MADE Tommy Soft', sans-serif", color: "#5A6BB5" }}
         >
-          <div
-            className="absolute inset-[2px] rounded-[20px]"
-            style={{
-              background: "linear-gradient(0deg, #7472A0 17.31%, #DFA1AA 100%)",
-            }}
-          />
-          <div
-            className="absolute inset-[5px] rounded-[20px] flex items-center justify-center"
-            style={{
-              background: "linear-gradient(0.68deg, #DFA2AD 0.59%, #AD8FB5 95.89%)",
-              boxShadow: "inset 0px 4px 4px rgba(0, 0, 0, 0.25)",
-            }}
-          >
-            <span
-              className="text-[24px] md:text-[32px] font-bold text-white"
-              style={{
-                fontFamily: "'MADE Tommy Soft', sans-serif",
-                textShadow: "0px 6px 4px rgba(0, 0, 0, 0.25)",
-              }}
-            >
-              GO!!
-            </span>
-          </div>
-        </button>
-      </form>
+          Signups are closed, and we couldn&apos;t find a Sleepover account for your email.
+        </p>
+      )}
 
       <div className="relative w-full mt-8 flex justify-center">
         <p
@@ -253,29 +202,6 @@ function HomeContent() {
       </div>
       <AutoplayCarousel slides={slides} speed={1.3} />
 
-      {/* Sticker Sheet Section */}
-      <div className="relative w-full mt-8 sm:mt-12 md:mt-16 px-4 sm:px-8 md:px-16 flex flex-col md:flex-row items-center justify-center gap-8 md:gap-20">
-        {/* Sticker Sheet Image - Left */}
-        <div className="flex justify-center">
-          <img
-            src="/background/sticker_sheet.png"
-            alt="Sticker Sheet"
-            className="w-[200px] sm:w-[280px] md:w-[350px] rounded-lg animate-bounce-slow hover:scale-105 transition-transform duration-300"
-            style={{ boxShadow: "0px 4px 4px rgba(0,0,0,0.25)" }}
-          />
-        </div>
-        {/* Text - Right, Center Aligned */}
-        <div className="flex justify-center max-w-[500px]">
-          <GradientText
-            gradient="linear-gradient(180deg, #6e8ee1 0%, #7579d5 100%)"
-            strokeWidth="8px"
-            className="text-center text-[24px] sm:text-[40px] md:text-[56px] leading-[1.2]"
-          >
-            Sign up now? Get a free sticker sheet - sent straight to you!
-          </GradientText>
-        </div>
-      </div>
-
       {/* ready? text */}
       <div className="relative w-full mt-8 sm:mt-12 md:mt-16 flex justify-center">
         <GradientText
@@ -314,9 +240,9 @@ function HomeContent() {
         </h2>
       </div>
 
-      {/* Sign Up & FAQ Buttons */}
+      {/* Sign In & FAQ Buttons */}
       <div className="w-full mt-8 sm:mt-12 flex items-center justify-center gap-4 sm:gap-8 flex-wrap px-4">
-        {/* Sign Up Button */}
+        {/* Sign In Button */}
         <a
           href="/api/auth/login"
           className="relative w-[220px] sm:w-[280px] h-[100px] sm:h-[128px] rounded-[20px] cursor-pointer active:scale-95 transition-transform block"
@@ -346,16 +272,7 @@ function HomeContent() {
                 textShadow: "0px 4px 4px rgba(0, 0, 0, 0.25)",
               }}
             >
-              SIGN UP
-            </span>
-            <span
-              className="text-[20px] sm:text-[28px] font-normal text-white -mt-4"
-              style={{
-                fontFamily: "'MADE Tommy Soft', sans-serif",
-                textShadow: "0px 4px 4px rgba(0, 0, 0, 0.25)",
-              }}
-            >
-              (or sign in)
+              SIGN IN
             </span>
           </div>
         </a>

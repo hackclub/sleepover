@@ -1,7 +1,6 @@
 import Airtable from "airtable";
 
 import { projectReviewMessage } from "./bot";
-import type { HackClubAddress } from "@/lib/types";
 
 function getBase() {
   if (!process.env.AIRTABLE_API_KEY) {
@@ -243,28 +242,6 @@ export async function findUserByEmail(email: string) {
   };
 }
 
-export async function createUser(user: Omit<UserRecord, "created_at">) {
-  const fields: Record<string, string> = {
-    id: user.id,
-    email: user.email,
-    name: user.name || "",
-    slack_id: user.slack_id || "",
-    slack_display_name: user.slack_display_name || "",
-    slack_avatar_url: user.slack_avatar_url || "",
-    verification_status: user.verification_status || "",
-    utm_source: user.utm_source || "",
-    referral_code: user.referral_code || "",
-    created_at: new Date().toISOString(),
-  };
-
-  const record = await getUsersTable().create(fields);
-  return {
-    recordId: record.id,
-    id: record.get("id") as string,
-    email: record.get("email") as string,
-  };
-}
-
 export async function updateUser(recordId: string, updates: Partial<UserRecord>) {
   const record = await getUsersTable().update(recordId, updates);
   return {
@@ -329,172 +306,7 @@ export async function getCurrency(userid: string) {
   return records[0]?.get("currency") ?? 0;
 }
 
-const locks = new Map<string, Promise<void>>();
-
-async function withPurchaseLock<T>(userid: string, fn: () => Promise<T>): Promise<T> {
-  const key = `purchase:${userid}`;
-
-  while (locks.has(key)) {
-    await locks.get(key);
-  }
-
-  let resolve: () => void;
-  const lockPromise = new Promise<void>((r) => {
-    resolve = r;
-  });
-  locks.set(key, lockPromise);
-
-  try {
-    return await fn();
-  } finally {
-    locks.delete(key);
-    resolve!();
-  }
-}
-
 const SINGLE = ["rec4wZN4c2OdkWMnc"]; // Sticker sheet
-
-export async function addProduct(
-  userid: string,
-  product: string,
-  formData: FormData,
-  address?: HackClubAddress,
-) {
-  return withPurchaseLock(userid, async () => {
-    const safeUserId = escapeFormulaString(userid);
-
-    if (!/^rec[a-zA-Z0-9]{14}$/.test(product)) {
-      throw new Error("Product not found");
-    }
-
-    const [records, product_record] = await Promise.all([
-      getShopTable()
-        .select({
-          filterByFormula: `{id} = '${safeUserId}'`,
-          maxRecords: 1,
-        })
-        .firstPage(),
-      getProductsTable()
-        .find(product)
-        .catch(() => null),
-    ]);
-
-    if (!product_record) {
-      throw new Error("Product not found");
-    }
-
-    if (!records.length) {
-      throw new Error("User not found");
-    }
-
-    const record = records[0];
-    const price = Number(product_record.get("price"));
-
-    if (isNaN(price) || price < 0) {
-      throw new Error("Invalid product price");
-    }
-
-    const currentOrdered = (record.get("ordered") as string[]) ?? [];
-    const currentCurrency = (record.get("currency") as number) ?? 0;
-
-    if (SINGLE.includes(product) && currentOrdered.includes(product)) {
-      throw new Error("You have already purchased this!");
-    }
-
-    const quantity = Math.max(1, Number(formData.get("quantity")) || 1);
-    const totalPrice = price * quantity;
-
-    if (currentCurrency < totalPrice) {
-      throw new Error("Insufficient balance");
-    }
-
-    // Airtable linked-record fields reject duplicate record IDs in the same cell.
-    // Keep `ordered` unique while still allowing repeat purchases via fulfillment rows.
-    // fixes the travel grant bug!
-    const updatedOrdered = [...new Set([...currentOrdered, product])];
-    const updatedCurrency = currentCurrency - totalPrice;
-
-    const freshRecord = await getShopTable().find(record.id);
-    const freshCurrency = (freshRecord.get("currency") as number) ?? 0;
-    const freshOrdered = (freshRecord.get("ordered") as string[]) ?? [];
-
-    if (freshCurrency !== currentCurrency || freshOrdered.length !== currentOrdered.length) {
-      throw new Error("Woah you are going too fast! Please try again.");
-    }
-
-    await getShopTable().update([
-      {
-        id: record.id,
-        fields: {
-          ordered: updatedOrdered,
-          currency: updatedCurrency,
-        },
-      },
-    ]);
-
-    addFulfillment(userid, product, quantity, address);
-
-    return "success";
-  });
-}
-
-export async function hasUserOrderedProduct(userid: string, product: string): Promise<boolean> {
-  const safeUserId = escapeFormulaString(userid);
-
-  const records = await getShopTable()
-    .select({
-      filterByFormula: `{id} = '${safeUserId}'`,
-      maxRecords: 1,
-    })
-    .firstPage();
-
-  if (!records.length) return false;
-
-  const currentOrdered = (records[0].get("ordered") as string[]) ?? [];
-  return currentOrdered.includes(product);
-}
-
-export async function addFulfillment(
-  userid: string,
-  product: string,
-  quantity: number,
-  address?: HackClubAddress,
-) {
-  const safeUserId = escapeFormulaString(userid);
-  const user = await getUsersTable()
-    .select({
-      filterByFormula: `{id} = '${safeUserId}'`,
-      maxRecords: 1,
-    })
-    .firstPage();
-
-  const date = new Date().toISOString().slice(0, 10);
-
-  const fields: Record<string, any> = {
-    user: [user[0].getId()],
-    product: [product],
-    date: date,
-    status: "Unfulfilled",
-    quantity: quantity,
-  };
-
-  if (address) {
-    fields.address_line_1 = address.line_1;
-    fields.address_line_2 = address.line_2 || "";
-    fields.city = address.city;
-    fields.state_province = address.state;
-    fields.country = address.country;
-    fields.zip_code = address.postal_code;
-  }
-
-  const records = await getFulfillmentTable().create([
-    {
-      fields,
-    },
-  ]);
-
-  return records[0];
-}
 
 export async function getUserOrders(userid: string) {
   const safeUserId = escapeFormulaString(userid);

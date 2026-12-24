@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 
 export interface ShopItemData {
   id: string;
@@ -12,28 +11,17 @@ export interface ShopItemData {
 
 interface ShopItemProps {
   item: ShopItemData;
-  canBuy: boolean;
   variant: "pink" | "purple";
-  alreadyPurchased?: boolean;
 }
 
-export default function ShopItem({
-  item,
-  canBuy,
-  variant,
-  alreadyPurchased = false,
-}: ShopItemProps) {
+export default function ShopItem({ item, variant }: ShopItemProps) {
   const isPink = variant === "pink";
-
-  // Check if this is the sticker sheet and user has already purchased it
-  const isStickerSheet = item.id === "rec4wZN4c2OdkWMnc";
-  const isLocked = !canBuy || (isStickerSheet && alreadyPurchased);
 
   const cardGradient = isPink ? "from-[#ebc0cc] to-[#dfa2ad]" : "from-[#e7e3fa] to-[#b3b3ed]";
 
   const innerGradient = isPink ? "from-[#dfa2ad] to-[#ebc0cc]" : "from-[#a8aaeb] to-[#ebe4fa]";
 
-  const cardContent = (
+  return (
     <div
       className={`
         relative flex flex-col
@@ -43,12 +31,7 @@ export default function ShopItem({
         shadow-[2px_4px_4px_0px_rgba(108,110,160,0.6)] md:shadow-[4px_8px_8px_0px_rgba(108,110,160,0.6)]
         w-full min-w-0 overflow-hidden
         p-2 pb-3 md:p-3 md:pb-4
-        transition-all duration-200
-        ${
-          !isLocked
-            ? "hover:scale-105 hover:shadow-[6px_12px_12px_0px_rgba(108,110,160,0.7)] cursor-pointer"
-            : "opacity-50 grayscale cursor-not-allowed"
-        }
+        opacity-50 grayscale cursor-not-allowed
       `}
     >
       <p
@@ -115,22 +98,14 @@ export default function ShopItem({
         </p>
       )}
 
-      {isLocked && (
-        <div className="absolute inset-0 flex items-center justify-center rounded-[20px] md:rounded-[32px] p-2">
-          <div
-            className="bg-[#6c6ea0]/80 text-white px-2 py-1 md:px-3 rounded-full text-xs md:text-sm font-bold text-center"
-            style={{ fontFamily: "'MADE Tommy Soft', sans-serif" }}
-          >
-            {isStickerSheet && alreadyPurchased ? "🔒 Purchased!" : "🔒 Not enough feathers"}
-          </div>
+      <div className="absolute inset-0 flex items-center justify-center rounded-[20px] md:rounded-[32px] p-2">
+        <div
+          className="bg-[#6c6ea0]/80 text-white px-2 py-1 md:px-3 rounded-full text-xs md:text-sm font-bold text-center"
+          style={{ fontFamily: "'MADE Tommy Soft', sans-serif" }}
+        >
+          Shop closed
         </div>
-      )}
+      </div>
     </div>
   );
-
-  if (!isLocked) {
-    return <Link href={`/portal/forms/order/${item.id}`}>{cardContent}</Link>;
-  }
-
-  return cardContent;
 }

@@ -7,7 +7,6 @@ import BunnyTile from "../components/BunnyTile";
 import CountdownProgressBar from "../components/CountdownProgressBar";
 import OnboardingNovel from "../components/OnboardingNovel";
 import ProjectList from "../components/ProjectList";
-import NewProjectModal from "../components/NewProjectModal";
 import GradientText from "../components/GradientText";
 import SmallBox from "../components/SmallBox";
 import Link from "next/link";
@@ -19,7 +18,6 @@ export default function PortalPage() {
   const [userName, setUserName] = useState<string>("");
   const [isMobile, setIsMobile] = useState(false);
   const [userProjects, setProjects] = useState<any[] | null>(null);
-  const [showNewProjectModal, setShowNewProjectModal] = useState(false);
 
   useEffect(() => {
     fetch("/api/projects")
@@ -123,8 +121,6 @@ export default function PortalPage() {
       {showOnboarding && (
         <OnboardingNovel onComplete={handleOnboardingComplete} userName={userName} />
       )}
-
-      <NewProjectModal isOpen={showNewProjectModal} onClose={() => setShowNewProjectModal(false)} />
 
       <main
         className={`relative z-10 transition-[margin-left] duration-300 p-4 md:p-8 lg:p-12 pt-16 md:pt-8 flex flex-col items-center ${showOnboarding ? "pointer-events-none" : ""}`}
@@ -285,36 +281,6 @@ export default function PortalPage() {
                       Your Projects
                     </GradientText>
                   </h2>
-
-                  {/* Right: "new project +" group */}
-                  <button
-                    onClick={() => setShowNewProjectModal(true)}
-                    className="flex items-center gap-1 md:gap-2 select-none cursor-pointer"
-                  >
-                    {/* "new project" text */}
-                    <span style={{ fontSize: isMobile ? "16px" : "24px" }}>
-                      <GradientText
-                        gradient="linear-gradient(180deg, #93B4F2 0%, #8FA8F0 100%)"
-                        strokeWidth="4px"
-                      >
-                        new project
-                      </GradientText>
-                    </span>
-                    {/* "+" text */}
-                    <span
-                      style={{
-                        fontSize: isMobile ? "32px" : "48px",
-                        lineHeight: "32px",
-                      }}
-                    >
-                      <GradientText
-                        gradient="linear-gradient(180deg, #93B4F2 0%, #8FA8F0 100%)"
-                        strokeWidth="6px"
-                      >
-                        +
-                      </GradientText>
-                    </span>
-                  </button>
                 </div>
                 <div
                   className="overflow-y-auto"

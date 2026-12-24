@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeCodeForToken, getUserInfo } from "@/lib/auth";
-import { findUserByEmail, createUser, updateUser } from "@/lib/airtable";
+import { findUserByEmail, updateUser } from "@/lib/airtable";
 import { getSlackUserInfo } from "@/lib/slack";
 import { cookies } from "next/headers";
 import { getSession } from "@/lib/session";
@@ -64,27 +64,17 @@ export async function GET(request: NextRequest) {
 
     const existingUser = await findUserByEmail(email);
 
-    if (existingUser) {
-      await updateUser(existingUser.recordId, {
-        name,
-        slack_id: userInfo.slack_id || "",
-        slack_display_name: slackInfo?.display_name || "",
-        slack_avatar_url: slackInfo?.avatar_url || "",
-        verification_status: userInfo.verification_status || "",
-      });
-    } else {
-      await createUser({
-        id: userInfo.id,
-        email,
-        name,
-        slack_id: userInfo.slack_id || "",
-        slack_display_name: slackInfo?.display_name || "",
-        slack_avatar_url: slackInfo?.avatar_url || "",
-        verification_status: userInfo.verification_status || "",
-        utm_source: "",
-        referral_code: "",
-      });
+    if (!existingUser) {
+      return NextResponse.redirect(new URL("/?error=signups_closed", baseUrl));
     }
+
+    await updateUser(existingUser.recordId, {
+      name,
+      slack_id: userInfo.slack_id || "",
+      slack_display_name: slackInfo?.display_name || "",
+      slack_avatar_url: slackInfo?.avatar_url || "",
+      verification_status: userInfo.verification_status || "",
+    });
 
     // Use iron-session for secure, signed session
     const session = await getSession();
