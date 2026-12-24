@@ -50,4 +50,4 @@ jobs:
             --env SLACK_BOT_TOKEN=xoxb-ci-runtime-placeholder \
             sleepover:ci
           trap 'docker logs sleepover-ci; docker stop sleepover-ci' EXIT
-          curl --fail --retry 10 --retry-delay 2 --retry-connrefused http://127.0.0.1:3000/
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:3000/
