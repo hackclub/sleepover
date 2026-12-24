@@ -1,7 +1,5 @@
 import Airtable from "airtable";
 
-import { projectReviewMessage } from "./bot";
-
 function getBase() {
   if (!process.env.AIRTABLE_API_KEY) {
     throw new Error("AIRTABLE_API_KEY is required");
@@ -249,32 +247,6 @@ export async function updateUser(recordId: string, updates: Partial<UserRecord>)
     id: record.get("id") as string,
     email: record.get("email") as string,
   };
-}
-
-export async function updateUserPronouns(userId: string, pronouns: string) {
-  const safeId = escapeFormulaString(userId);
-  const records = await getUsersTable()
-    .select({
-      filterByFormula: `{id} = '${safeId}'`,
-      maxRecords: 1,
-    })
-    .firstPage();
-
-  if (!records.length) {
-    throw new Error("User not found");
-  }
-
-  const record = records[0];
-  await getUsersTable().update([
-    {
-      id: record.id,
-      fields: {
-        pronouns: pronouns,
-      },
-    },
-  ]);
-
-  return { success: true };
 }
 
 export async function getShopItems() {
@@ -660,92 +632,6 @@ export async function getProjectDevlogs(projectId: string) {
   }));
 }
 
-export async function shipProjectTable(projectid: string, info: any) {
-  await getProjectsTable().update([
-    {
-      id: projectid,
-      fields: {
-        status: "Shipped",
-      },
-    },
-  ]);
-
-  const safeProjectId = escapeFormulaString(projectid);
-  const record = await getProjectsTable()
-    .select({
-      filterByFormula: `{id} = '${safeProjectId}'`,
-      maxRecords: 1,
-    })
-    .firstPage();
-
-  const project = record[0];
-
-  const userid = project.get("userid");
-  var user;
-
-  if (userid) {
-    const safeUserId = escapeFormulaString(String(userid));
-    user = (
-      await getUsersTable()
-        .select({
-          filterByFormula: `{id} = '${safeUserId}'`,
-          maxRecords: 1,
-        })
-        .firstPage()
-    )[0];
-  }
-
-  if (user) {
-    //fields
-    const fields: Record<any, any> = {
-      "First Name": info.firstName || String(user.get("First Name")),
-      "Last Name": info.lastName || String(user.get("Last Name")),
-      Email: info.email || user.get("email"),
-      Description: project.get("desc"),
-      "GitHub Username": info.github,
-      "Address (Line 1)": info.address1,
-      "Address (Line 2)": info.address2,
-      City: info.city,
-      "State / Province": info.state,
-      Country: info.country,
-      "ZIP / Postal Code": info.zip,
-      Birthday: new Date(info.birthdate),
-      "Playable URL": info.playable_url,
-      "Code URL": info.code_url,
-      userid: user.get("id"),
-      displayname: user.get("slack_display_name"),
-      Project: project.get("name"),
-      YSWS: info.ysws,
-      Challenge: info.challenge,
-      hours: project.get("hours"),
-      isForSnoozefest: info.isForSnoozefest,
-    };
-
-    const review = await getReviewTable().create(fields);
-
-    if (info.screenshot instanceof File) {
-      await uploadAttachment({
-        baseId: process.env.AIRTABLE_BASE_ID!,
-        recordId: review.getId(), // IMPORTANT
-        fieldNameOrId: "Screenshot", // exact field name
-        file: info.screenshot,
-      });
-    }
-
-    //send dm
-    projectReviewMessage(
-      user.get("email"),
-      "Congrats on shipping your project for Sleepover! Your project will be reviewed soon, and any status updates will be sent here.",
-    );
-
-    return {
-      id: review.id,
-      project: review.get("Project") as string,
-      status: "Pending",
-    };
-  }
-}
-
 export async function getProgressHours(userid: string) {
   const safeId = escapeFormulaString(userid);
   const user = await getShopTable()
@@ -756,56 +642,6 @@ export async function getProgressHours(userid: string) {
     .firstPage();
 
   return user[0]?.get("hours_shipped") ?? 0;
-}
-
-const MAX_UPLOAD_SIZE = 5 * 1024 * 1024; // 5MB
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-
-async function uploadAttachment({
-  baseId,
-  recordId,
-  fieldNameOrId, // "screenshot" or "fldXXXXXXXX"
-  file,
-}: {
-  baseId: string;
-  recordId: string;
-  fieldNameOrId: string;
-  file: File;
-}) {
-  // Validate file size
-  if (file.size > MAX_UPLOAD_SIZE) {
-    throw new Error("File exceeds maximum size of 5MB");
-  }
-
-  // Validate file type
-  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    throw new Error("Invalid file type. Only images (JPEG, PNG, GIF, WebP) are allowed.");
-  }
-
-  // Convert File -> base64
-  const arrayBuffer = await file.arrayBuffer();
-  const base64 = Buffer.from(arrayBuffer).toString("base64");
-
-  const url = `https://content.airtable.com/v0/${baseId}/${recordId}/${fieldNameOrId}/uploadAttachment`;
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.AIRTABLE_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      contentType: file.type || "application/octet-stream",
-      filename: file.name || "upload",
-      file: base64,
-    }),
-  });
-
-  const text = await res.text();
-  if (!res.ok) {
-    throw new Error(`Airtable upload failed (${res.status}): ${text}`);
-  }
-  return JSON.parse(text);
 }
 
 //CACHING STUFF

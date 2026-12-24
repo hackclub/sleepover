@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { deleteProject } from "@/app/forms/actions/deleteProject";
 import GradientText from "./GradientText";
@@ -129,8 +128,7 @@ export default function ProjectList({ projects: initialProjects }: { projects: a
             </button>
           </div>
 
-          {/* SHIP! Button */}
-          {p.status === "Shipped" ? (
+          {p.status === "Shipped" && (
             <button
               disabled
               className="relative flex items-center justify-center rounded-2xl cursor-not-allowed opacity-60"
@@ -160,37 +158,6 @@ export default function ProjectList({ projects: initialProjects }: { projects: a
                 </GradientText>
               </span>
             </button>
-          ) : (
-            <Link href={`/portal/forms/ship?projectId=${p.id}`}>
-              <button
-                className="relative flex items-center justify-center rounded-2xl transition-transform hover:scale-105 cursor-pointer"
-                style={{
-                  width: "127px",
-                  height: "53px",
-                  background: "linear-gradient(180deg, #FFF6E0 0%, #FFE8B2 100%)",
-                  border: "4px solid white",
-                  boxShadow: "0px 4px 0px 0px #C6C7E4, 0px 6px 8px 0px rgba(116,114,160,0.69)",
-                  borderRadius: "16px",
-                }}
-              >
-                <div
-                  className="absolute inset-[4px] rounded-xl"
-                  style={{
-                    background: "linear-gradient(0deg, #FFF2D4 12%, #FFE8B2 100%)",
-                    boxShadow: "0px 2px 2px 0px rgba(116,114,160,0.33)",
-                    borderRadius: "12px",
-                  }}
-                />
-                <span className="relative z-10 text-2xl">
-                  <GradientText
-                    gradient="linear-gradient(180deg, #7684C9 0%, #7472A0 100%)"
-                    strokeWidth="2px"
-                  >
-                    SHIP!
-                  </GradientText>
-                </span>
-              </button>
-            </Link>
           )}
         </div>
       ))}

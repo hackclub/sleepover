@@ -30,11 +30,11 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://open.spotify.com https://www.youtube.com https://server.fillout.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://open.spotify.com https://www.youtube.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https://avatars.slack-edge.com https://*.airtableusercontent.com https://user-cdn.hackclub-assets.com https://cdn.hackclub.com",
       "font-src 'self' data:",
-      "frame-src https://open.spotify.com https://www.youtube.com https://server.fillout.com",
+      "frame-src https://open.spotify.com https://www.youtube.com",
       "connect-src 'self' https://api.hackclub.com",
       "object-src 'none'",
       "base-uri 'self'",
@@ -48,11 +48,6 @@ const nextConfig: NextConfig = {
   webpack(config) {
     config.resolve.modules = [path.resolve(__dirname, "node_modules"), "node_modules"];
     return config;
-  },
-  experimental: {
-    serverActions: {
-      bodySizeLimit: "10mb",
-    },
   },
   images: {
     remotePatterns: [
@@ -90,6 +85,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/signup", destination: "/", permanent: false },
+      { source: "/portal/forms/ship/:path*", destination: "/portal", permanent: false },
       { source: "/portal/forms/order/:path*", destination: "/portal/shop", permanent: false },
     ];
   },
