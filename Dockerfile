@@ -1,9 +1,7 @@
-FROM dhi.io/bun:1-dev AS bun
-
 FROM dhi.io/node:24-dev AS build
 WORKDIR /app
 
-COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=dhi.io/bun:1-dev /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 

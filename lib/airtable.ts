@@ -1138,7 +1138,7 @@ export type DmEntry = { sender: string; message: string; timestamp: string };
 export async function appendSubmissionDm(recordId: string, entry: DmEntry) {
   const records = await getReviewTable()
     .select({
-      filterByFormula: `RECORD_ID() = '${recordId}'`,
+      filterByFormula: `RECORD_ID() = '${escapeFormulaString(recordId)}'`,
       maxRecords: 1,
       fields: ["dm_history"],
     })
